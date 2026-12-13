@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TechAlarm</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101318">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<style>
+:root{
+  --night:#12172B; --ink:#0C1020; --panel:#1B2140; --line:#2A3260;
+  --paper:#F3EEE6; --mute:#8D96B8; --amber:#FFB347; --rose:#FF5E6C; --ok:#7FE0A8;
+  --r:22px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--night);color:var(--paper);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{min-height:100vh;padding:env(safe-area-inset-top) 0 calc(110px + env(safe-area-inset-bottom))}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0}
+.hide{display:none!important}
+header{padding:22px 20px 8px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+h1{margin:0;font-size:28px;font-weight:800;letter-spacing:-.02em}
+h2{margin:28px 20px 10px;font-size:18px;font-weight:700}
+.sub{color:var(--mute);font-size:14px;margin:2px 0 0}
+#install{background:var(--panel);border:1px solid var(--line);padding:9px 14px;border-radius:999px;font-size:14px}
+
+/* Arm banner */
+#arm{margin:14px 20px 4px;padding:16px 18px;border-radius:var(--r);display:flex;align-items:center;gap:14px;background:var(--panel);border:1px solid var(--line);width:calc(100% - 40px);text-align:left}
+#arm .dot{width:14px;height:14px;border-radius:50%;background:var(--rose);flex:none}
+#arm.on .dot{background:var(--ok);box-shadow:0 0 0 6px rgba(127,224,168,.18)}
+#arm b{display:block;font-size:16px}
+#arm span{color:var(--mute);font-size:13px}
+
+/* Alarm cards */
+#alarms{display:grid;gap:12px;padding:6px 20px}
+.card{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px}
+.card.off{opacity:.55}
+.t{font-size:44px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1}
+.s{color:var(--mute);font-size:14px;margin-top:6px}
+.b{display:inline-block;margin-top:8px;font-size:13px;color:var(--amber);font-weight:600}
+.empty{color:var(--mute);text-align:center;padding:36px 10px;border:1px dashed var(--line);border-radius:var(--r)}
+.sw{position:relative;width:54px;height:32px;flex:none}
+.sw input{opacity:0;position:absolute;inset:0;width:100%;height:100%;margin:0;z-index:2}
+.sw span{position:absolute;inset:0;background:var(--line);border-radius:999px;transition:.2s}
+.sw span:after{content:"";position:absolute;left:4px;top:4px;width:24px;height:24px;border-radius:50%;background:var(--paper);transition:.2s}
+.sw input:checked+span{background:var(--amber)}
+.sw input:checked+span:after{transform:translateX(22px);background:var(--ink)}
+
+#fab{position:fixed;right:20px;bottom:calc(22px + env(safe-area-inset-bottom));width:64px;height:64px;border-radius:22px;background:var(--amber);color:var(--ink);font-size:34px;font-weight:700;box-shadow:0 10px 28px rgba(0,0,0,.45)}
+
+/* Songs */
+#songs{display:grid;gap:10px;padding:0 20px}
+.song{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px 12px}
+.song .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
+.ib{width:38px;height:38px;border-radius:12px;background:var(--line)}
+.ib.del{color:var(--rose)}
+.btn{background:var(--amber);color:var(--ink);font-weight:700;border-radius:16px;padding:14px 18px}
+.btn.ghost{background:var(--panel);color:var(--paper);border:1px solid var(--line)}
+.btn.red{background:transparent;color:var(--rose);border:1px solid var(--rose)}
+.pad{padding:0 20px;margin-top:12px}
+.note{color:var(--mute);font-size:13px;line-height:1.5;padding:0 20px;margin-top:22px}
+
+/* Editor */
+#editor{position:fixed;inset:0;background:rgba(5,8,18,.7);display:flex;align-items:flex-end;z-index:20}
+#sheet{width:100%;max-height:92vh;overflow:auto;background:var(--night);border-radius:28px 28px 0 0;padding:22px 20px calc(24px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.f{margin:14px 0}
+.f label{display:block;color:var(--mute);font-size:13px;margin-bottom:6px}
+.in{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px 14px;color:var(--paper);font-size:16px}
+input[type=time].in{font-size:34px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums}
+.days{display:flex;gap:6px}
+.days button{flex:1;height:42px;border-radius:50%;background:var(--panel);border:1px solid var(--line);font-weight:600;color:var(--mute)}
+.days button.on{background:var(--amber);border-color:var(--amber);color:var(--ink)}
+.step{display:flex;align-items:center;gap:14px}
+.step button{width:48px;height:48px;border-radius:14px;background:var(--panel);border:1px solid var(--line);font-size:24px}
+.step output{font-size:30px;font-weight:800;min-width:56px;text-align:center;font-variant-numeric:tabular-nums}
+.row{display:flex;gap:10px;margin-top:20px}
+.row>*{flex:1}
+
+/* Ringing screen */
+#ring{position:fixed;inset:0;z-index:50;background:var(--ink);display:flex;flex-direction:column;align-items:center;padding:calc(18px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom));overflow:auto;
+  background:radial-gradient(120% 70% at 50% 100%,rgba(255,94,108,.35),transparent 60%),var(--ink)}
+#ring.pulse{animation:glow 1.4s ease-in-out infinite}
+@keyframes glow{50%{background:radial-gradient(120% 80% at 50% 100%,rgba(255,179,71,.45),transparent 62%),var(--ink)}}
+@media (prefers-reduced-motion:reduce){#ring.pulse{animation:none}}
+#ringTime{font-size:56px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+#ringLabel{color:var(--mute);margin-top:2px}
+.sun{position:relative;width:220px;height:220px;margin:14px 0 6px;flex:none}
+.sun svg{width:100%;height:100%;transform:rotate(-90deg)}
+.sun .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#cnt{font-size:64px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+#cntOf{color:var(--mute);font-size:15px;margin-top:4px}
+.cam{position:relative;width:100%;max-width:420px;aspect-ratio:4/3;background:#000;border-radius:18px;overflow:hidden;flex:none}
+.cam video,.cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#hint{margin:12px 0;text-align:center;color:var(--paper);min-height:42px;max-width:420px;font-size:15px}
+#ring .btn{width:100%;max-width:420px;margin-top:10px}
+#mathBox{width:100%;max-width:420px;margin-top:12px;background:var(--panel);border-radius:18px;padding:16px;text-align:center}
+#mathBox .q{font-size:34px;font-weight:800;margin-bottom:10px}
+
+/* TechAlarm visual refresh */
+:root{
+  --night:#101318; --ink:#0b0e12; --panel:#191e25; --line:#303844;
+  --paper:#f2f4f7; --mute:#9aa4b2; --amber:#f2b84b; --rose:#ed6868; --ok:#75c99b;
+  --r:16px;
+}
+html,body{background:var(--night);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+header{padding:28px 22px 12px;align-items:center}
+h1{font-size:30px;letter-spacing:-.045em;font-weight:750}
+.sub{font-size:14px;color:#a8b0bc}
+#arm{border-radius:14px;background:#171c23;border-color:#303844;padding:15px 16px}
+#arm .dot{width:10px;height:10px}
+#alarms{gap:10px;padding:8px 20px}
+.card{border-radius:14px;background:#171c23;border-color:#303844;padding:17px 16px}
+.t{font-size:38px;letter-spacing:-.045em}
+.b{color:var(--amber);font-weight:650}
+#fab{width:56px;height:56px;border-radius:16px;box-shadow:0 5px 18px rgba(0,0,0,.25)}
+.btn{border-radius:12px}
+.btn.ghost{background:#171c23}
+#sheet{border-radius:22px 22px 0 0}
+.in{border-radius:11px;background:#171c23}
+.days button{border-radius:10px}
+#ring{background:var(--ink)}
+#ring.pulse{animation:none}
+#ringTime{font-size:50px;letter-spacing:-.05em}
+.sun{width:190px;height:190px}
+#cnt{font-size:58px}
+.cam{border-radius:14px;border:1px solid #303844}
+#hint{line-height:1.45;color:#d6dbe2}
+.note{font-size:12px;color:#8e99a8}
+.empty{border-radius:14px;border-color:#38414d}
+
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>TechAlarm</h1>
+    <p class="sub">A better way to get out of bed.</p>
+  </div>
+  <button id="install" class="hide">Install</button>
+</header>
+
+<button id="arm" aria-pressed="false">
+  <i class="dot"></i>
+  <div><b id="armTitle">Alarms are not armed</b><span id="armSub">Tap to enable sound. Keep this page open for alarms.</span></div>
+</button>
+
+<div id="alarms"></div>
+
+<h2>Alarm sounds</h2>
+<div id="songs"></div>
+<div class="pad"><button class="btn ghost" id="addSong" style="width:100%">Import audio from this phone</button></div>
+<input type="file" id="songFile" accept="audio/*" multiple class="hide">
+
+<p class="note">For the most reliable alarms, install TechAlarm, allow notifications, keep the app open and your phone plugged in overnight. Your camera is used live to count reps; no video is saved or uploaded. Browser apps cannot prevent you from switching to other phone apps or guarantee alarms while fully closed.</p>
+
+<button id="fab" aria-label="Add alarm">+</button>
+
+<!-- Editor -->
+<div id="editor" class="hide">
+  <div id="sheet">
+    <div class="f"><input type="time" id="eTime" class="in" value="07:00"></div>
+    <div class="f"><label for="eLabel">Label</label><input id="eLabel" class="in" placeholder="Wake up" maxlength="40"></div>
+    <div class="f"><label>Repeat</label><div class="days" id="eDays"></div></div>
+    <div class="f"><label>Pushups required</label>
+      <div class="step"><button id="pm" type="button">−</button><output id="pv">10</output><button id="pp" type="button">+</button></div>
+    </div>
+    <div class="f"><label for="eSound">Sound</label><select id="eSound" class="in"></select></div>
+    <div class="row">
+      <button class="btn ghost" id="eTest" type="button">Test it</button>
+      <button class="btn" id="eSave" type="button">Save alarm</button>
+    </div>
+    <div class="row">
+      <button class="btn red" id="eDel" type="button">Delete</button>
+      <button class="btn ghost" id="eClose" type="button">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Ringing -->
+<div id="ring" class="hide pulse">
+  <div id="ringTime"></div>
+  <div id="ringLabel"></div>
+  <div class="sun">
+    <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="#2A3260" stroke-width="10"/><circle id="arc" cx="60" cy="60" r="52" fill="none" stroke="#FFB347" stroke-width="10" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="326.7"/></svg>
+    <div class="c"><div id="cnt">0</div><div id="cntOf">of 10 pushups</div></div>
+  </div>
+  <div class="cam hide" id="camBox"><video id="vid" playsinline muted></video><canvas id="cv"></canvas></div>
+  <div id="hint">The alarm stays on until the camera counts every rep. Keep your full body in view.</div>
+  <button class="btn hide" id="startSnd">Tap to start the sound</button>
+  <button class="btn" id="startCam">Start camera & do pushups</button>
+  <button class="btn ghost hide" id="flip">Flip camera</button>
+  <button class="btn red hide" id="cancelTest">Stop test</button>
+</div>
+
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DAYS=['S','M','T','W','T','F','S'], DAYN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const TONE_NAMES={classic:'Classic beep',siren:'Siren',chime:'Rising chime'};
+
+/* ---------- storage ---------- */
+let alarms=JSON.parse(localStorage.getItem('techalarm.alarms')||'[]');
+const save=()=>localStorage.setItem('techalarm.alarms',JSON.stringify(alarms));
+let songs=[];
+const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open('techalarm-audio',1);r.onupgradeneeded=()=>r.result.createObjectStore('songs',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const req=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+async function songsAll(){const db=await idb();return req(db.transaction('songs').objectStore('songs').getAll())}
+async function songGet(id){const db=await idb();return req(db.transaction('songs').objectStore('songs').get(id))}
+async function songPut(s){const db=await idb();return req(db.transaction('songs','readwrite').objectStore('songs').put(s))}
+async function songDel(id){const db=await idb();return req(db.transaction('songs','readwrite').objectStore('songs').delete(id))}
+
+/* ---------- helpers ---------- */
+const fmt=t=>{const [h,m]=t.split(':').map(Number);return new Date(2000,0,1,h,m).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})};
+const daysTxt=d=>!d.length?'One time':d.length===7?'Every day':d.length===5&&!d.includes(0)&&!d.includes(6)?'Weekdays':d.map(i=>DAYN[i]).join(', ');
+const dayKey=d=>`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+const passedToday=t=>{const n=new Date(),[h,m]=t.split(':').map(Number),x=new Date(n);x.setHours(h,m,0,0);return n>=x};
+
+/* ---------- audio ---------- */
+let ac=null,toneTimer=null,audioEl=null,silent=null;
+function getAC(){ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume().catch(()=>{});return ac}
+function beep(f,t0,d,type='square',g=.5){const c=getAC(),o=c.createOscillator(),v=c.createGain();o.type=type;o.frequency.value=f;v.gain.setValueAtTime(0,t0);v.gain.linearRampToValueAtTime(g,t0+.01);v.gain.setValueAtTime(g,t0+d-.02);v.gain.linearRampToValueAtTime(0,t0+d);o.connect(v);v.connect(c.destination);o.start(t0);o.stop(t0+d)}
+const TONES={
+  classic:t=>{for(let i=0;i<4;i++)beep(1000,t+i*.25,.12)},
+  siren:t=>{for(let i=0;i<4;i++)beep(i%2?600:900,t+i*.3,.3,'sawtooth',.4)},
+  chime:t=>{[523,659,784,1047].forEach((f,i)=>beep(f,t+i*.2,.5,'sine',.6))}
+};
+function playTone(n){const c=getAC();const go=()=>(TONES[n]||TONES.classic)(c.currentTime+.05);go();toneTimer=setInterval(go,1500);return c.state==='running'}
+async function startSound(spec){
+  stopSound();
+  let ok=true;
+  if(spec&&spec.startsWith('song:')){
+    const s=await songGet(spec.slice(5));
+    if(s){
+      audioEl=new Audio(URL.createObjectURL(s.blob));audioEl.loop=true;audioEl.volume=1;
+      try{await audioEl.play();return true}catch{ok=false;audioEl=null}
+    }
+  }
+  const name=spec&&spec.startsWith('tone:')?spec.slice(5):'classic';
+  try{ok=playTone(name)&&ok}catch{ok=false}
+  return ok;
+}
+function stopSound(){
+  clearInterval(toneTimer);toneTimer=null;
+  if(audioEl){audioEl.pause();URL.revokeObjectURL(audioEl.src);audioEl=null}
+}
+function silentWav(){
+  const sr=8000,n=sr,b=new ArrayBuffer(44+n),v=new DataView(b);
+  const w=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+  w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,sr,true);v.setUint32(28,sr,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);
+  for(let i=0;i<n;i++)v.setUint8(44+i,128);
+  return URL.createObjectURL(new Blob([b],{type:'audio/wav'}));
+}
+
+/* ---------- arm ---------- */
+let armed=false,wl=null;
+async function setArmed(on){
+  armed=on;
+  $('#arm').classList.toggle('on',on);$('#arm').setAttribute('aria-pressed',on);
+  $('#armTitle').textContent=on?'Alarms are armed':'Alarms are not armed';
+  $('#armSub').textContent=on?'Keep TechAlarm open and the screen on for reliable ringing. Tap to disarm.':'Tap to enable sound. Keep this page open for alarms.';
+  if(on){
+    getAC();
+    if(!silent){silent=new Audio(silentWav());silent.loop=true;silent.volume=.01}
+    silent.play().catch(()=>{});
+    try{wl=await navigator.wakeLock.request('screen')}catch{}
+    if('Notification' in window&&Notification.permission==='default')Notification.requestPermission();
+  }else{
+    if(silent)silent.pause();
+    if(wl){wl.release().catch(()=>{});wl=null}
+  }
+}
+$('#arm').onclick=()=>setArmed(!armed);
+document.addEventListener('visibilitychange',async()=>{
+  if(document.visibilityState==='visible'){
+    if(armed||ringing){try{wl=await navigator.wakeLock.request('screen')}catch{}}
+    tick();
+  }
+});
+window.addEventListener('focus',()=>tick());
+window.addEventListener('pageshow',()=>tick());
+
+/* ---------- alarm list ---------- */
+function renderAlarms(){
+  const el=$('#alarms');
+  if(!alarms.length){el.innerHTML='<div class="empty">No alarms yet. Add one to get started.</div>';return}
+  el.innerHTML=alarms.slice().sort((a,b)=>a.time.localeCompare(b.time)).map(a=>`
+    <div class="card ${a.on?'':'off'}" data-id="${a.id}">
+      <div><div class="t">${esc(fmt(a.time))}</div>
+      <div class="s">${esc(a.label||'Alarm')}, ${esc(daysTxt(a.days))}</div>
+      <div class="b">${a.pushups} pushups</div></div>
+      <label class="sw"><input type="checkbox" data-tog="${a.id}" ${a.on?'checked':''} aria-label="Enable alarm"><span></span></label>
+    </div>`).join('');
+}
+$('#alarms').addEventListener('click',e=>{
+  if(e.target.closest('.sw'))return;
+  const c=e.target.closest('.card');if(c)openEditor(c.dataset.id);
+});
+$('#alarms').addEventListener('change',e=>{
+  const id=e.target.dataset.tog;if(!id)return;
+  const a=alarms.find(x=>x.id===id);a.on=e.target.checked;
+  if(a.on&&passedToday(a.time))a.last=dayKey(new Date());
+  save();renderAlarms();
+});
+
+/* ---------- songs ---------- */
+async function renderSongs(){
+  songs=await songsAll();
+  const el=$('#songs');
+  el.innerHTML=songs.length?songs.map(s=>`
+    <div class="song"><div class="n">${esc(s.name)}</div>
+    <button class="ib" data-play="${s.id}" aria-label="Preview">&#9654;</button>
+    <button class="ib del" data-del="${s.id}" aria-label="Delete song">&#10005;</button></div>`).join(''):'<div class="empty">No songs yet. Built-in tones are always available.</div>';
+}
+let preview=null;
+$('#songs').addEventListener('click',async e=>{
+  const p=e.target.closest('[data-play]'),d=e.target.closest('[data-del]');
+  if(p){
+    if(preview){preview.pause();preview=null;if(p.dataset.playing){delete p.dataset.playing;p.innerHTML='&#9654;';return}}
+    const s=await songGet(p.dataset.play);preview=new Audio(URL.createObjectURL(s.blob));preview.play();
+    document.querySelectorAll('[data-play]').forEach(b=>{delete b.dataset.playing;b.innerHTML='&#9654;'});
+    p.dataset.playing=1;p.innerHTML='&#10074;&#10074;';preview.onended=()=>{p.innerHTML='&#9654;';delete p.dataset.playing};
+  }
+  if(d){
+    if(!confirm('Delete this song?'))return;
+    await songDel(d.dataset.del);
+    alarms.forEach(a=>{if(a.sound==='song:'+d.dataset.del)a.sound='tone:classic'});save();
+    renderSongs();renderAlarms();
+  }
+});
+$('#addSong').onclick=()=>$('#songFile').click();
+$('#songFile').onchange=async e=>{
+  for(const f of e.target.files){
+    await songPut({id:(crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random())),name:f.name.replace(/\.[^.]+$/,''),blob:f});
+  }
+  e.target.value='';
+  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+  renderSongs();
+};
+
+/* ---------- editor ---------- */
+let editing=null,eDays=new Set(),ePush=10;
+$('#eDays').innerHTML=DAYS.map((d,i)=>`<button type="button" data-d="${i}" aria-label="${DAYN[i]}">${d}</button>`).join('');
+$('#eDays').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;const i=+b.dataset.d;eDays.has(i)?eDays.delete(i):eDays.add(i);b.classList.toggle('on')};
+$('#pm').onclick=()=>{ePush=Math.max(1,ePush-1);$('#pv').textContent=ePush};
+$('#pp').onclick=()=>{ePush=Math.min(200,ePush+1);$('#pv').textContent=ePush};
+function soundOptions(sel){
+  $('#eSound').innerHTML='<optgroup label="Built-in">'+Object.entries(TONE_NAMES).map(([k,v])=>`<option value="tone:${k}">${v}</option>`).join('')+'</optgroup>'+
+    (songs.length?'<optgroup label="My songs">'+songs.map(s=>`<option value="song:${s.id}">${esc(s.name)}</option>`).join('')+'</optgroup>':'');
+  $('#eSound').value=sel;if($('#eSound').value!==sel)$('#eSound').value='tone:classic';
+}
+function openEditor(id){
+  editing=id?alarms.find(a=>a.id===id):null;
+  const a=editing||{time:'07:00',label:'',days:[],pushups:10,sound:'tone:classic'};
+  $('#eTime').value=a.time;$('#eLabel').value=a.label;ePush=a.pushups;$('#pv').textContent=ePush;
+  eDays=new Set(a.days);document.querySelectorAll('#eDays button').forEach(b=>b.classList.toggle('on',eDays.has(+b.dataset.d)));
+  soundOptions(a.sound);
+  $('#eDel').classList.toggle('hide',!editing);
+  $('#editor').classList.remove('hide');
+}
+const closeEditor=()=>$('#editor').classList.add('hide');
+$('#eClose').onclick=closeEditor;
+$('#fab').onclick=()=>openEditor();
+function readForm(){return{time:$('#eTime').value||'07:00',label:$('#eLabel').value.trim(),days:[...eDays].sort(),pushups:ePush,sound:$('#eSound').value}}
+$('#eSave').onclick=()=>{
+  const f=readForm();
+  if(editing){Object.assign(editing,f,{on:true})}
+  else alarms.push({id:String(Date.now()),on:true,last:'',...f});
+  const a=editing||alarms[alarms.length-1];
+  a.last=passedToday(a.time)?dayKey(new Date()):'';
+  save();closeEditor();renderAlarms();
+  if(!armed)setArmed(true);
+};
+$('#eDel').onclick=()=>{if(!confirm('Delete this alarm?'))return;alarms=alarms.filter(a=>a!==editing);save();closeEditor();renderAlarms()};
+$('#eTest').onclick=()=>{const f=readForm();closeEditor();getAC();ring({id:'test',...f},true)};
+
+/* ---------- scheduler ---------- */
+function tick(){
+  if(ringing)return;
+  const n=new Date(),key=dayKey(n);
+  for(const a of alarms){
+    if(!a.on||a.last===key)continue;
+    if(a.days.length&&!a.days.includes(n.getDay()))continue;
+    const [h,m]=a.time.split(':').map(Number),t=new Date(n);t.setHours(h,m,0,0);
+    const diff=n-t;
+    if(diff>=0){a.last=key;save();ring(a);break}
+  }
+}
+setInterval(tick,1000);
+
+/* ---------- ringing ---------- */
+let ringing=null,vibTimer=null;
+async function ring(a,test=false){
+  if(ringing)return;
+  ringing={id:a.id,test,count:0,target:a.pushups,state:'up',lastRep:0,sound:a.sound};
+  if(!test)localStorage.setItem('techalarm.ringing',a.id);
+  $('#ring').classList.remove('hide');
+  try{if(document.documentElement.requestFullscreen && !document.fullscreenElement) await document.documentElement.requestFullscreen()}catch{}
+  $('#ringTime').textContent=fmt(a.time);$('#ringLabel').textContent=a.label||'Wake up';
+  $('#cancelTest').classList.toggle('hide',!test);
+  $('#startCam').classList.remove('hide');$('#camBox').classList.add('hide');$('#flip').classList.add('hide');
+  setHint(`Do ${a.pushups} pushups to turn the alarm off.`);
+  updCount();
+  const ok=await startSound(a.sound);
+  $('#startSnd').classList.toggle('hide',ok);
+  vibTimer=setInterval(()=>navigator.vibrate&&navigator.vibrate([600,300,600]),2000);
+  try{wl=await navigator.wakeLock.request('screen')}catch{}
+  notify(a);
+}
+function notify(a){
+  if(!('Notification' in window)||Notification.permission!=='granted'||!navigator.serviceWorker)return;
+  navigator.serviceWorker.ready.then(r=>r.showNotification('TechAlarm: '+(a.label||'Wake up'),{body:`Open the app and do ${a.pushups} pushups to turn it off.`,requireInteraction:true,tag:'pua',icon:'icon-192.png'})).catch(()=>{});
+}
+$('#startSnd').onclick=async()=>{getAC();const ok=await startSound(ringing.sound);if(ok)$('#startSnd').classList.add('hide')};
+function setHint(t){$('#hint').textContent=t}
+function updCount(){
+  $('#cnt').textContent=ringing.count;$('#cntOf').textContent=`of ${ringing.target} pushups`;
+  $('#arc').style.strokeDashoffset=326.7*(1-Math.min(1,ringing.count/ringing.target));
+}
+function finish(){
+  stopSound();stopCam();clearInterval(vibTimer);navigator.vibrate&&navigator.vibrate(0);
+  if(!ringing.test){
+    const a=alarms.find(x=>x.id===ringing.id);if(a&&!a.days.length)a.on=false;save();
+    localStorage.removeItem('techalarm.ringing');
+    if(navigator.serviceWorker)navigator.serviceWorker.ready.then(r=>r.getNotifications({tag:'pua'}).then(l=>l.forEach(n=>n.close()))).catch(()=>{});
+  }
+  ringing=null;$('#ring').classList.add('hide');renderAlarms();
+}
+$('#cancelTest').onclick=finish;
+document.addEventListener('keydown',e=>{
+  if(ringing && (e.key==='Escape' || e.key==='Backspace')){e.preventDefault();e.stopPropagation()}
+},true);
+window.addEventListener('beforeunload',e=>{
+  if(ringing){e.preventDefault();e.returnValue='Your alarm is still ringing. Finish your pushups first.'}
+});
+
+/* ---------- pushup detection (MediaPipe pose) ---------- */
+const MP='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+const MODEL='https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
+let lm=null,stream=null,raf=0,facing='user',lastT=-1,sm=null;
+const vid=$('#vid'),cv=$('#cv'),cx=cv.getContext('2d');
+async function loadModel(){
+  if(lm)return;
+  const mod=await import(MP+'/vision_bundle.mjs');
+  const fs=await mod.FilesetResolver.forVisionTasks(MP+'/wasm');
+  for(const d of ['GPU','CPU']){
+    try{lm=await mod.PoseLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:MODEL,delegate:d},runningMode:'VIDEO',numPoses:1});return}catch(e){if(d==='CPU')throw e}
+  }
+}
+async function startCam(){
+  $('#startCam').classList.add('hide');setHint('Loading pose model. This needs internet the first time.');
+  try{
+    await loadModel();
+    stopCam(true);
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:640},height:{ideal:480}},audio:false});
+    vid.srcObject=stream;await vid.play();
+    const m=facing==='user'?'scaleX(-1)':'none';vid.style.transform=m;cv.style.transform=m;
+    $('#camBox').classList.remove('hide');$('#flip').classList.remove('hide');
+    setHint('Lay your phone on the floor 1.5 m away so the camera sees you from the side. Start your pushups.');
+    sm=null;ringing.state='up';loop();
+  }catch(e){
+    stopCam(true);
+    setHint('Camera could not start. Allow camera access, use HTTPS, and try again. The alarm will keep ringing until the pushups are counted.');
+    $('#startCam').classList.remove('hide');$('#startCam').textContent='Try camera again';
+  }
+}
+function stopCam(keepHint){
+  cancelAnimationFrame(raf);
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+  vid.srcObject=null;
+}
+$('#startCam').onclick=startCam;
+$('#flip').onclick=()=>{facing=facing==='user'?'environment':'user';startCam()};
+const ang=(a,b,c)=>{const x1=a.x-b.x,y1=a.y-b.y,x2=c.x-b.x,y2=c.y-b.y;const m=Math.hypot(x1,y1)*Math.hypot(x2,y2);if(!m)return 180;return Math.acos(Math.max(-1,Math.min(1,(x1*x2+y1*y2)/m)))*180/Math.PI};
+function loop(){
+  if(!ringing||!stream)return;
+  if(vid.readyState>=2&&vid.currentTime!==lastT){
+    lastT=vid.currentTime;
+    try{const r=lm.detectForVideo(vid,performance.now());handle(r.landmarks&&r.landmarks[0])}catch{}
+  }
+  raf=requestAnimationFrame(loop);
+}
+function handle(l){
+  const W=vid.videoWidth,H=vid.videoHeight;
+  if(cv.width!==W)cv.width=W;if(cv.height!==H)cv.height=H;
+  cx.clearRect(0,0,W,H);
+  if(!l){setHint('I cannot see you. Move back until your whole body is in view.');return}
+  const L=[11,13,15],R=[12,14,16],vs=a=>a.reduce((s,i)=>s+(l[i].visibility||0),0)/3;
+  const side=vs(L)>=vs(R)?L:R;
+  if(vs(side)<.5){setHint('Turn to the side so the camera sees your whole arm.');return}
+  const P=side.map(i=>({x:l[i].x,y:l[i].y}));
+  const a=ang(P[0],P[1],P[2]);sm=sm==null?a:sm*.5+a*.5;
+  cx.strokeStyle='#FFB347';cx.lineWidth=6;cx.lineCap='round';cx.beginPath();
+  side.forEach((i,k)=>{const x=l[i].x*W,y=l[i].y*H;k?cx.lineTo(x,y):cx.moveTo(x,y)});cx.stroke();
+  const now=performance.now();
+  if(sm>155){
+    if(ringing.state==='down'&&now-ringing.lastRep>500){
+      ringing.count++;ringing.lastRep=now;ringing.state='up';
+      navigator.vibrate&&navigator.vibrate(60);updCount();
+      if(ringing.count>=ringing.target){finish();return}
+      setHint(`${ringing.target-ringing.count} to go.`);
+    }
+  }else if(sm<105){
+    if(ringing.state==='up'){ringing.state='down';setHint('Now push all the way up.')}
+  }else if(ringing.state==='up'){
+    setHint('Go lower until your elbows bend past 90 degrees.');
+  }
+}
+
+/* ---------- install + boot ---------- */
+let dip=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();dip=e;$('#install').classList.remove('hide')});
+$('#install').onclick=async()=>{if(!dip)return;dip.prompt();await dip.userChoice;dip=null;$('#install').classList.add('hide')};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+(async function boot(){
+  await renderSongs();renderAlarms();
+  const rid=localStorage.getItem('techalarm.ringing');
+  if(rid){const a=alarms.find(x=>x.id===rid);if(a)ring(a);else localStorage.removeItem('techalarm.ringing')}
+})();
+</script>
+</body>
+</html>
