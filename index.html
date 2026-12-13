@@ -141,7 +141,7 @@ h1{font-size:30px;letter-spacing:-.045em;font-weight:750}
     <h1>TechAlarm</h1>
     <p class="sub">A better way to get out of bed.</p>
   </div>
-  <button id="install" class="hide">Install</button>
+  <button id="install" type="button">Install app</button>
 </header>
 
 <button id="arm" aria-pressed="false">
@@ -156,7 +156,7 @@ h1{font-size:30px;letter-spacing:-.045em;font-weight:750}
 <div class="pad"><button class="btn ghost" id="addSong" style="width:100%">Import audio from this phone</button></div>
 <input type="file" id="songFile" accept="audio/*" multiple class="hide">
 
-<p class="note">For the most reliable alarms, install TechAlarm, allow notifications, keep the app open and your phone plugged in overnight. Your camera is used live to count reps; no video is saved or uploaded. Browser apps cannot prevent you from switching to other phone apps or guarantee alarms while fully closed.</p>
+<p class="note">Install TechAlarm on your home screen for the app-like experience. Allow camera and notification permissions, keep it open and your phone plugged in overnight. Your camera is used live to count 5 reps; no video is saved or uploaded. A website cannot lock your whole phone or stop the Home button, app switcher, or force-close. If the app is closed, the alarm can only resume when you open it again.</p>
 
 <button id="fab" aria-label="Add alarm">+</button>
 
@@ -166,8 +166,8 @@ h1{font-size:30px;letter-spacing:-.045em;font-weight:750}
     <div class="f"><input type="time" id="eTime" class="in" value="07:00"></div>
     <div class="f"><label for="eLabel">Label</label><input id="eLabel" class="in" placeholder="Wake up" maxlength="40"></div>
     <div class="f"><label>Repeat</label><div class="days" id="eDays"></div></div>
-    <div class="f"><label>Pushups required</label>
-      <div class="step"><button id="pm" type="button">−</button><output id="pv">10</output><button id="pp" type="button">+</button></div>
+    <div class="f" id="pushupSetting"><label>Pushups required</label>
+      <div class="step"><output id="pv">5</output><span style="color:var(--mute);font-size:14px">Fixed: 5 correctly detected reps</span></div>
     </div>
     <div class="f"><label for="eSound">Sound</label><select id="eSound" class="in"></select></div>
     <div class="row">
@@ -190,7 +190,7 @@ h1{font-size:30px;letter-spacing:-.045em;font-weight:750}
     <div class="c"><div id="cnt">0</div><div id="cntOf">of 10 pushups</div></div>
   </div>
   <div class="cam hide" id="camBox"><video id="vid" playsinline muted></video><canvas id="cv"></canvas></div>
-  <div id="hint">The alarm stays on until the camera counts every rep. Keep your full body in view.</div>
+  <div id="hint">The alarm stays on until the camera counts all 5 reps. Keep your full body in view.</div>
   <button class="btn hide" id="startSnd">Tap to start the sound</button>
   <button class="btn" id="startCam">Start camera & do pushups</button>
   <button class="btn ghost hide" id="flip">Flip camera</button>
@@ -294,7 +294,7 @@ function renderAlarms(){
     <div class="card ${a.on?'':'off'}" data-id="${a.id}">
       <div><div class="t">${esc(fmt(a.time))}</div>
       <div class="s">${esc(a.label||'Alarm')}, ${esc(daysTxt(a.days))}</div>
-      <div class="b">${a.pushups} pushups</div></div>
+      <div class="b">5 pushups to dismiss</div></div>
       <label class="sw"><input type="checkbox" data-tog="${a.id}" ${a.on?'checked':''} aria-label="Enable alarm"><span></span></label>
     </div>`).join('');
 }
@@ -345,7 +345,7 @@ $('#songFile').onchange=async e=>{
 };
 
 /* ---------- editor ---------- */
-let editing=null,eDays=new Set(),ePush=10;
+let editing=null,eDays=new Set(),ePush=5;
 $('#eDays').innerHTML=DAYS.map((d,i)=>`<button type="button" data-d="${i}" aria-label="${DAYN[i]}">${d}</button>`).join('');
 $('#eDays').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;const i=+b.dataset.d;eDays.has(i)?eDays.delete(i):eDays.add(i);b.classList.toggle('on')};
 $('#pm').onclick=()=>{ePush=Math.max(1,ePush-1);$('#pv').textContent=ePush};
@@ -357,8 +357,8 @@ function soundOptions(sel){
 }
 function openEditor(id){
   editing=id?alarms.find(a=>a.id===id):null;
-  const a=editing||{time:'07:00',label:'',days:[],pushups:10,sound:'tone:classic'};
-  $('#eTime').value=a.time;$('#eLabel').value=a.label;ePush=a.pushups;$('#pv').textContent=ePush;
+  const a=editing||{time:'07:00',label:'',days:[],pushups:5,sound:'tone:classic'};
+  $('#eTime').value=a.time;$('#eLabel').value=a.label;ePush=5;$('#pv').textContent='5';
   eDays=new Set(a.days);document.querySelectorAll('#eDays button').forEach(b=>b.classList.toggle('on',eDays.has(+b.dataset.d)));
   soundOptions(a.sound);
   $('#eDel').classList.toggle('hide',!editing);
@@ -367,7 +367,7 @@ function openEditor(id){
 const closeEditor=()=>$('#editor').classList.add('hide');
 $('#eClose').onclick=closeEditor;
 $('#fab').onclick=()=>openEditor();
-function readForm(){return{time:$('#eTime').value||'07:00',label:$('#eLabel').value.trim(),days:[...eDays].sort(),pushups:ePush,sound:$('#eSound').value}}
+function readForm(){return{time:$('#eTime').value||'07:00',label:$('#eLabel').value.trim(),days:[...eDays].sort(),pushups:5,sound:$('#eSound').value}}
 $('#eSave').onclick=()=>{
   const f=readForm();
   if(editing){Object.assign(editing,f,{on:true})}
@@ -398,14 +398,14 @@ setInterval(tick,1000);
 let ringing=null,vibTimer=null;
 async function ring(a,test=false){
   if(ringing)return;
-  ringing={id:a.id,test,count:0,target:a.pushups,state:'up',lastRep:0,sound:a.sound};
+  ringing={id:a.id,test,count:0,target:5,state:'up',lastRep:0,sound:a.sound};
   if(!test)localStorage.setItem('techalarm.ringing',a.id);
   $('#ring').classList.remove('hide');
   try{if(document.documentElement.requestFullscreen && !document.fullscreenElement) await document.documentElement.requestFullscreen()}catch{}
   $('#ringTime').textContent=fmt(a.time);$('#ringLabel').textContent=a.label||'Wake up';
   $('#cancelTest').classList.toggle('hide',!test);
   $('#startCam').classList.remove('hide');$('#camBox').classList.add('hide');$('#flip').classList.add('hide');
-  setHint(`Do ${a.pushups} pushups to turn the alarm off.`);
+  setHint('Do 5 correctly detected pushups to turn the alarm off.');
   updCount();
   const ok=await startSound(a.sound);
   $('#startSnd').classList.toggle('hide',ok);
@@ -415,7 +415,7 @@ async function ring(a,test=false){
 }
 function notify(a){
   if(!('Notification' in window)||Notification.permission!=='granted'||!navigator.serviceWorker)return;
-  navigator.serviceWorker.ready.then(r=>r.showNotification('TechAlarm: '+(a.label||'Wake up'),{body:`Open the app and do ${a.pushups} pushups to turn it off.`,requireInteraction:true,tag:'pua',icon:'icon-192.png'})).catch(()=>{});
+  navigator.serviceWorker.ready.then(r=>r.showNotification('TechAlarm: '+(a.label||'Wake up'),{body:'Open the app and complete 5 correctly detected pushups to turn it off.',requireInteraction:true,tag:'pua',icon:'icon-192.png'})).catch(()=>{});
 }
 $('#startSnd').onclick=async()=>{getAC();const ok=await startSound(ringing.sound);if(ok)$('#startSnd').classList.add('hide')};
 function setHint(t){$('#hint').textContent=t}
@@ -439,6 +439,15 @@ document.addEventListener('keydown',e=>{
 window.addEventListener('beforeunload',e=>{
   if(ringing){e.preventDefault();e.returnValue='Your alarm is still ringing. Finish your pushups first.'}
 });
+// Best-effort browser back-button guard while the alarm is active.
+// A website cannot block the phone's Home button, app switcher, or force-close.
+window.addEventListener('popstate',()=>{
+  if(ringing){
+    history.pushState({techalarmRinging:true},'','#alarm');
+    setHint('Finish all 5 pushups before dismissing the alarm.');
+  }
+});
+history.replaceState({techalarm:true},'','#techalarm');
 
 /* ---------- pushup detection (MediaPipe pose) ---------- */
 const MP='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
@@ -462,7 +471,7 @@ async function startCam(){
     vid.srcObject=stream;await vid.play();
     const m=facing==='user'?'scaleX(-1)':'none';vid.style.transform=m;cv.style.transform=m;
     $('#camBox').classList.remove('hide');$('#flip').classList.remove('hide');
-    setHint('Lay your phone on the floor 1.5 m away so the camera sees you from the side. Start your pushups.');
+    setHint('Place your phone about 1.5–2 m away, side-on, so your shoulder, hip, ankle and full arm stay visible. Keep your body straight for each rep.');
     sm=null;ringing.state='up';loop();
   }catch(e){
     stopCam(true);
@@ -491,9 +500,22 @@ function handle(l){
   if(cv.width!==W)cv.width=W;if(cv.height!==H)cv.height=H;
   cx.clearRect(0,0,W,H);
   if(!l){setHint('I cannot see you. Move back until your whole body is in view.');return}
-  const L=[11,13,15],R=[12,14,16],vs=a=>a.reduce((s,i)=>s+(l[i].visibility||0),0)/3;
+  const L=[11,13,15],R=[12,14,16],vs=a=>a.reduce((s,i)=>s+(l[i].visibility||0),0)/a.length;
   const side=vs(L)>=vs(R)?L:R;
   if(vs(side)<.5){setHint('Turn to the side so the camera sees your whole arm.');return}
+  const rightSide=side===R;
+  const hip=rightSide?24:23,ankle=rightSide?28:27;
+  if((l[hip].visibility||0)<.4||(l[ankle].visibility||0)<.35){
+    setHint('Move farther back so the camera can see your shoulder, hip and ankle.');return;
+  }
+  const bodyLine=ang(
+    {x:l[side[0]].x,y:l[side[0]].y},
+    {x:l[hip].x,y:l[hip].y},
+    {x:l[ankle].x,y:l[ankle].y}
+  );
+  if(bodyLine<150){
+    setHint('Keep your shoulders, hips and ankles in a straight line.');return;
+  }
   const P=side.map(i=>({x:l[i].x,y:l[i].y}));
   const a=ang(P[0],P[1],P[2]);sm=sm==null?a:sm*.5+a*.5;
   cx.strokeStyle='#FFB347';cx.lineWidth=6;cx.lineCap='round';cx.beginPath();
@@ -515,8 +537,23 @@ function handle(l){
 
 /* ---------- install + boot ---------- */
 let dip=null;
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();dip=e;$('#install').classList.remove('hide')});
-$('#install').onclick=async()=>{if(!dip)return;dip.prompt();await dip.userChoice;dip=null;$('#install').classList.add('hide')};
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();dip=e;$('#install').textContent='Install app'});
+$('#install').onclick=async()=>{
+  if(dip){
+    dip.prompt();
+    try{await dip.userChoice}catch{}
+    dip=null;
+    return;
+  }
+  const ua=navigator.userAgent;
+  if(/iPhone|iPad|iPod/i.test(ua)){
+    alert('To install TechAlarm on iPhone:\\n\\n1. Open this website in Safari.\\n2. Tap the Share button.\\n3. Choose “Add to Home Screen”.\\n4. Tap Add.');
+  }else if(/Android/i.test(ua)){
+    alert('To install TechAlarm on Android:\\n\\n1. Open this website in Chrome.\\n2. Tap the ⋮ menu.\\n3. Choose “Install app” or “Add to Home screen”.');
+  }else{
+    alert('Open TechAlarm in your phone browser, then use the browser menu and choose “Install app” or “Add to Home screen”.');
+  }
+};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 (async function boot(){
   await renderSongs();renderAlarms();
